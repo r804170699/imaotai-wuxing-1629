@@ -1,0 +1,53 @@
+
+name: i茅台每日投放提醒
+
+on:
+  schedule:
+    - cron: '55 0 * * *'
+    - cron: '55 11 * * *'
+  workflow_dispatch:
+
+jobs:
+  reminder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 发送投放提醒
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import os
+          import json
+          import urllib.request
+
+          token = os.environ["TELEGRAM_BOT_TOKEN"]
+          chat_id = os.environ["TELEGRAM_CHAT_ID"]
+
+          text = (
+              "i茅台五星茅台投放提醒\n\n"
+              "目标商品：五星53度500ml\n"
+              "价格：1629元/瓶\n"
+              "目标数量：6瓶\n\n"
+              "请打开官方 i茅台 App 查看商品状态。\n"
+              "请以 App 页面实际投放信息为准。"
+          )
+
+          url = f"https://api.telegram.org/bot{token}/sendMessage"
+          data = json.dumps({
+              "chat_id": chat_id,
+              "text": text
+          }).encode("utf-8")
+
+          req = urllib.request.Request(
+              url,
+              data=data,
+              headers={"Content-Type": "application/json"}
+          )
+
+          with urllib.request.urlopen(req, timeout=20) as response:
+              result = json.loads(response.read().decode("utf-8"))
+              if not result.get("ok"):
+                  raise SystemExit(str(result))
+              print("投放提醒发送成功")
+          PY
